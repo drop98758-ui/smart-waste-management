@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Waste Management - IoT Command Center</title>
+    
+    <!-- Google Fonts & Chart.js -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Firebase SDK Compat v9 -->
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-database-compat.js"></script>
+    
+    <style>
+        /* CSS Variables - Premium Color Palette */
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            /* Accents */
+            --color-organik: #10b981;
+            --color-organik-glow: rgba(16, 185, 129, 0.4);
+            --color-anorganik: #3b82f6;
+            --color-anorganik-glow: rgba(59, 130, 246, 0.4);
+            --color-logam: #f59e0b;
+            --color-logam-glow: rgba(245, 158, 11, 0.4);
+            --color-solar: #06b6d4;
+            --color-danger: #ef4444;
+            --color-danger-glow: rgba(239, 68, 68, 0.4);
+            --color-online: #10b981;
+            --color-offline: #64748b;
+        }
+
+        /* Base Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 50%),
+                radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.7);
+        }
+
+        /* Layout Structure */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 1.5rem 2rem 1.5rem;
+        }
+
+        /* Navigation Glassmorphic Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            margin: 1.5rem 0;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, var(--color-organik), var(--color-solar));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .logo-title h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-title p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        nav {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nav-link {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.6rem 1.2rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-link:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-link.active {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Clock & Info styling */
+        .live-clock {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            background: rgba(0,0,0,0.2);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.02);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Dashboard Grid Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 3fr 1.3fr;
+            }
+        }
+
+        /* KPI Cards Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+        }
+
+        .kpi-card.kpi-connection::before { background: var(--color-organik); }
+        .kpi-card.kpi-weight::before { background: var(--color-anorganik); }
+        .kpi-card.kpi-energy::before { background: var(--color-solar); }
+
+        .kpi-info h4 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .kpi-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+        }
+
+        .kpi-unit {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .kpi-trend {
+            font-size: 0.75rem;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .trend-up { color: var(--color-organik); }
+        .trend-down { color: var(--color-danger); }
+
+        .kpi-icon {
+            font-size: 2.2rem;
+            opacity: 0.8;
+            padding: 8px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* LED Heartbeat styles */
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .led-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .status-online {
+            color: var(--color-online);
+            animation: pulse-online 1.5s infinite;
+        }
+
+        .status-offline {
+            color: var(--color-danger);
+            animation: pulse-offline 1.5s infinite;
+        }
+
+        @keyframes pulse-online {
+            0% { box-shadow: 0 0 2px var(--color-online), 0 0 4px var(--color-online); }
+            50% { box-shadow: 0 0 10px var(--color-online), 0 0 16px var(--color-online); }
+            100% { box-shadow: 0 0 2px var(--color-online), 0 0 4px var(--color-online); }
+        }
+
+        @keyframes pulse-offline {
+            0% { box-shadow: 0 0 2px var(--color-danger), 0 0 4px var(--color-danger); }
+            50% { box-shadow: 0 0 10px var(--color-danger), 0 0 16px var(--color-danger); }
+            100% { box-shadow: 0 0 2px var(--color-danger), 0 0 4px var(--color-danger); }
+        }
+
+        /* Card Layout Base */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.75rem;
+        }
+
+        .card-header h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-header h3::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: var(--color-organik);
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        /* Tabs Content Management */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* TAB 1: REALTIME STATUS & LIQUID CYLINDERS */
+        .realtime-bin-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            justify-content: space-around;
+            margin-top: 1rem;
+        }
+
+        .bin-visual-card {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 1.25rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 180px;
+            position: relative;
+        }
+
+        .bin-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+            color: var(--text-main);
+        }
+
+        /* 3D Liquid Cylinder Visualizer */
+        .cylinder-outer {
+            width: 70px;
+            height: 170px;
+            border: 3px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px 12px 24px 24px;
+            background: rgba(15, 23, 42, 0.8);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                inset 0 0 15px rgba(0,0,0,0.8),
+                0 0 15px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .cylinder-liquid {
+            width: 100%;
+            height: 0%; /* Dynamic fill level */
+            position: relative;
+            transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 0 0 20px 20px;
+        }
+
+        /* Wave Effect with keyframes */
+        .cylinder-liquid::before {
+            content: '';
+            position: absolute;
+            width: 250%;
+            height: 20px;
+            top: -12px;
+            left: -75%;
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 40%;
+            animation: wave-motion 3.5s infinite linear;
+        }
+
+        .cylinder-liquid::after {
+            content: '';
+            position: absolute;
+            width: 220%;
+            height: 20px;
+            top: -15px;
+            left: -60%;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 43%;
+            animation: wave-motion-reverse 2.5s infinite linear;
+        }
+
+        @keyframes wave-motion {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes wave-motion-reverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+
+        /* Color profiles for liquids */
+        .liquid-organik {
+            background: linear-gradient(to top, rgba(16, 185, 129, 0.9), rgba(16, 185, 129, 0.5));
+            box-shadow: 0 0 15px var(--color-organik-glow);
+        }
+
+        .liquid-anorganik {
+            background: linear-gradient(to top, rgba(59, 130, 246, 0.9), rgba(59, 130, 246, 0.5));
+            box-shadow: 0 0 15px var(--color-anorganik-glow);
+        }
+
+        .liquid-logam {
+            background: linear-gradient(to top, rgba(245, 158, 11, 0.9), rgba(245, 158, 11, 0.5));
+            box-shadow: 0 0 15px var(--color-logam-glow);
+        }
+
+        .bin-value {
+            font-size: 1.25rem;
+            font-weight: 800;
+            margin-top: 12px;
+        }
+
+        .bin-status-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 20px;
+            margin-top: 6px;
+        }
+
+        .status-aman { background: rgba(16, 185, 129, 0.15); color: var(--color-organik); border: 1px solid rgba(16, 185, 129, 0.2); }
+        .status-waspada { background: rgba(245, 158, 11, 0.15); color: var(--color-logam); border: 1px solid rgba(245, 158, 11, 0.2); }
+        .status-penuh { 
+            background: rgba(239, 68, 68, 0.2); 
+            color: var(--color-danger); 
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            animation: pulse-danger-bg 1s infinite alternate;
+        }
+
+        @keyframes pulse-danger-bg {
+            from { box-shadow: 0 0 0 rgba(239, 68, 68, 0); }
+            to { box-shadow: 0 0 8px rgba(239, 68, 68, 0.4); }
+        }
+
+        /* Alerts and Audio chimes styles */
+        .system-notification {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px dashed rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            margin-top: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.85rem;
+        }
+
+        .notification-icon {
+            font-size: 1.2rem;
+            color: var(--color-danger);
+            animation: wiggle 0.5s infinite alternate;
+        }
+
+        @keyframes wiggle {
+            from { transform: rotate(-5deg); }
+            to { transform: rotate(5deg); }
+        }
+
+        /* TAB 2: ANALYTICS & CHARTS */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 768px) {
+            .analytics-grid.grid-two {
+                grid-template-columns: 1.3fr 1fr;
+            }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 230px;
+            width: 100%;
+        }
+
+        /* Energy Analytics Details */
+        .solar-analytics-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .solar-stats-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .solar-stat-item {
+            flex: 1;
+            background: rgba(0,0,0,0.15);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.02);
+            text-align: center;
+        }
+
+        .solar-stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .solar-stat-val {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--color-solar);
+        }
+
+        /* TAB 3: DEVICE LOCATIONS TABLE */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .device-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        .device-table th, .device-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .device-table th {
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .device-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* TAB 4: SPECIFICATIONS & GUIDES */
+        .spec-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+        @media (min-width: 768px) {
+            .spec-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .spec-card {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .spec-card h4 {
+            font-size: 0.95rem;
+            color: var(--color-solar);
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 4px;
+        }
+
+        .spec-list {
+            list-style: none;
+        }
+
+        .spec-list li {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .spec-list li strong {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .spec-list li span {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .guide-step {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 1.25rem;
+        }
+
+        .guide-step-num {
+            background: linear-gradient(135deg, var(--color-organik), var(--color-solar));
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 800;
+            flex-shrink: 0;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        .guide-step-desc h5 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .guide-step-desc p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* SVG INTERACTIVE CAMPUS MAP (RIGHT SIDEBAR) */
+        .map-container {
+            position: relative;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.04);
+            padding: 10px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .svg-map {
+            width: 100%;
+            height: auto;
+            max-height: 250px;
+            background-color: #0d1321;
+            border-radius: 8px;
+            stroke-linejoin: round;
+        }
+
+        .map-building {
+            fill: #1e293b;
+            stroke: #334155;
+            stroke-width: 1.5;
+            transition: all 0.2s ease;
+        }
+
+        .map-building:hover {
+            fill: #334155;
+            stroke: #475569;
+        }
+
+        .map-path {
+            fill: none;
+            stroke: #1e293b;
+            stroke-width: 6;
+            stroke-dasharray: 4,4;
+        }
+
+        .map-pin {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .map-pin-circle {
+            stroke: #fff;
+            stroke-width: 1.5;
+            transition: all 0.3s ease;
+        }
+
+        .pin-glow {
+            transform-origin: center;
+            transform-box: fill-box;
+            animation: pin-pulsing 1.5s infinite alternate;
+        }
+
+        @keyframes pin-pulsing {
+            from { transform: scale(0.6); opacity: 0.5; }
+            to { transform: scale(2.0); opacity: 0.1; }
+        }
+
+        /* Pin status colors */
+        .pin-green { fill: var(--color-organik); color: var(--color-organik); }
+        .pin-orange { fill: var(--color-logam); color: var(--color-logam); }
+        .pin-red { fill: var(--color-danger); color: var(--color-danger); }
+
+        .map-tooltip {
+            position: absolute;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            pointer-events: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            display: none;
+            z-index: 1000;
+        }
+
+        /* DEMO SIMULATOR PANEL (COLLAPSIBLE) */
+        .simulator-toggle-btn {
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #a5b4fc;
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .simulator-toggle-btn:hover {
+            background: rgba(99, 102, 241, 0.3);
+            color: #fff;
+        }
+
+        .sim-panel {
+            background: rgba(99, 102, 241, 0.05);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .sim-panel.show {
+            display: block;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sim-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #c7d2fe;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.15);
+            padding-bottom: 6px;
+        }
+
+        .sim-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 640px) {
+            .sim-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .sim-control {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sim-control label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+        }
+
+        .sim-control input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .sim-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #a5b4fc;
+            cursor: pointer;
+            box-shadow: 0 0 6px rgba(99, 102, 241, 0.8);
+        }
+
+        .sim-presets-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(99, 102, 241, 0.15);
+        }
+
+        .preset-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            font-size: 0.7rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover {
+            background: rgba(99, 102, 241, 0.2);
+            color: #fff;
+            border-color: rgba(99, 102, 241, 0.4);
+        }
+
+        /* Status & Config forms styling */
+        .config-badge-info {
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--color-organik);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .config-badge-warn {
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            color: var(--color-logam);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        /* Image Display container */
+        .device-image-wrap {
+            position: relative;
+            width: 100%;
+            height: auto;
+            max-height: 350px;
+            border-radius: 8px;
+            background: #151d30;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .device-image-wrap img {
+            width: 100%;
+            height: auto;
+            max-height: 350px;
+            object-fit: contain;
+            opacity: 0.85;
+            transition: transform 0.3s;
+        }
+
+        .device-image-wrap img:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header>
+            <div class="logo-section">
+                <div class="logo-icon">♻️</div>
+                <div class="logo-title">
+                    <h1>Command Center</h1>
+                    <p>IoT Smart Waste System</p>
+                </div>
+            </div>
+            
+            <nav>
+                <button onclick="openTab('monitoring')" class="nav-link active" id="tab-btn-monitoring">📡 Real-Time</button>
+                <button onclick="openTab('analitik')" class="nav-link" id="tab-btn-analitik">📊 Analitik</button>
+                <button onclick="openTab('perangkat')" class="nav-link" id="tab-btn-perangkat">📍 Lokasi Bin</button>
+                <button onclick="openTab('dokumentasi')" class="nav-link" id="tab-btn-dokumentasi">📖 Panduan</button>
+            </nav>
+
+            <div class="header-meta">
+                <button onclick="toggleSimulator()" class="simulator-toggle-btn">
+                    🛠️ <span>Demo Simulator</span>
+                </button>
+                <div class="live-clock" id="clock-display">
+                    📅 Rabu, 17 Juni 2026 | 00:00:00
+                </div>
+            </div>
+        </header>
+
+        <!-- Demo Simulator Panel -->
+        <div class="sim-panel" id="simulator-panel">
+            <div class="sim-title">
+                <span>🛠️ Panel Simulator Presentasi (Mengabaikan Firebase)</span>
+                <span id="sim-indicator" class="config-badge-info">SIMULATOR AKTIF</span>
+            </div>
+            <div class="sim-grid">
+                <div class="sim-control">
+                    <label>Kapasitas Organik: <span id="sim-val-org">45</span>%</label>
+                    <input type="range" id="sim-range-org" min="0" max="100" value="45" oninput="updateSimData()">
+                </div>
+                <div class="sim-control">
+                    <label>Kapasitas Anorganik: <span id="sim-val-anorg">20</span>%</label>
+                    <input type="range" id="sim-range-anorg" min="0" max="100" value="20" oninput="updateSimData()">
+                </div>
+                <div class="sim-control">
+                    <label>Kapasitas Logam: <span id="sim-val-logam">15</span>%</label>
+                    <input type="range" id="sim-range-logam" min="0" max="100" value="15" oninput="updateSimData()">
+                </div>
+                <div class="sim-control">
+                    <label>Total Berat Sampah: <span id="sim-val-berat">8.5</span> Kg</label>
+                    <input type="range" id="sim-range-berat" min="0" max="50" step="0.1" value="8.5" oninput="updateSimData()">
+                </div>
+                <div class="sim-control">
+                    <label>Tegangan Aki: <span id="sim-val-aki">12.6</span> V</label>
+                    <input type="range" id="sim-range-aki" min="10" max="15" step="0.1" value="12.6" oninput="updateSimData()">
+                </div>
+                <div class="sim-control">
+                    <label>Intensitas Matahari (Solar): <span id="sim-val-sun">35</span> W</label>
+                    <input type="range" id="sim-range-sun" min="0" max="60" value="35" oninput="updateSimData()">
+                </div>
+                <div class="sim-control">
+                    <label>Status Koneksi ESP32</label>
+                    <select id="sim-select-conn" onchange="updateSimData()" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:4px; border-radius:6px; font-size:0.8rem; outline:none;">
+                        <option value="1">ONLINE</option>
+                        <option value="0">OFFLINE</option>
+                    </select>
+                </div>
+                <div class="sim-control">
+                    <label>Smart Alarm Audio</label>
+                    <select id="sim-select-alert" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:4px; border-radius:6px; font-size:0.8rem; outline:none;">
+                        <option value="1">Suara Chime ON</option>
+                        <option value="0">MUTE</option>
+                    </select>
+                </div>
+                <div class="sim-control">
+                    <label>Simulasi Peta (Active Bin)</label>
+                    <select id="sim-select-active-bin" onchange="changeActiveBinSim()" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:4px; border-radius:6px; font-size:0.8rem; outline:none;">
+                        <option value="0">Smart Bin 01 (Kantin Pusat)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="sim-presets-row">
+                <span style="font-size:0.7rem; font-weight:700; color:#94a3b8; align-self:center; margin-right:8px; text-transform:uppercase;">PRESET:</span>
+                <button class="preset-btn" onclick="applyPreset('empty')">🔄 Semua Kosong</button>
+                <button class="preset-btn" onclick="applyPreset('busy')">🍟 Kantin Penuh (Jumat)</button>
+                <button class="preset-btn" onclick="applyPreset('solar-peak')">☀️ Siang Terik (Solar Peak)</button>
+                <button class="preset-btn" onclick="applyPreset('solar-night')">🌙 Malam Hari (Discharging)</button>
+                <button class="preset-btn" onclick="applyPreset('offline')">⚠️ ESP32 Disconnect</button>
+            </div>
+        </div>
+
+        <!-- Main KPI Cards Section -->
+        <div class="kpi-grid">
+            
+            <!-- Connection Heartbeat -->
+            <div class="kpi-card kpi-connection">
+                <div class="kpi-info">
+                    <h4>Status Koneksi IoT (Heartbeat)</h4>
+                    <div class="kpi-value" id="kpi-conn-status">ONLINE</div>
+                    <div class="connection-status">
+                        <span class="led-dot status-online" id="kpi-conn-led"></span>
+                        <span id="kpi-conn-desc" style="font-size: 0.75rem; font-weight:600; color:var(--text-muted);">ESP32 Active</span>
+                    </div>
+                </div>
+                <div class="kpi-icon">📡</div>
+            </div>
+
+            <!-- Total weight -->
+            <div class="kpi-card kpi-weight">
+                <div class="kpi-info">
+                    <h4>Total Berat Terkumpul</h4>
+                    <div class="kpi-value" id="kpi-weight-val">8.5 <span class="kpi-unit">Kg</span></div>
+                    <div class="kpi-trend trend-up">
+                        <span>↑ 1.2 Kg hari ini</span>
+                    </div>
+                </div>
+                <div class="kpi-icon">⚖️</div>
+            </div>
+
+            <!-- Solar Panel Battery status -->
+            <div class="kpi-card kpi-energy">
+                <div class="kpi-info">
+                    <h4>Daya Panel & Tegangan Aki</h4>
+                    <div class="kpi-value" id="kpi-energy-val">12.6 <span class="kpi-unit">V</span></div>
+                    <div class="kpi-trend" id="kpi-energy-desc" style="color:var(--color-solar);">
+                        ⚡ Solar Gen: 35 W (Charging)
+                    </div>
+                </div>
+                <div class="kpi-icon">🔋</div>
+            </div>
+        </div>
+
+        <!-- Main Content Area Grid -->
+        <div class="dashboard-grid">
+            
+            <!-- Left Area: Tabs Content -->
+            <main>
+                
+                <!-- TAB 1: REAL-TIME CAPACITY -->
+                <div id="tab-monitoring" class="tab-content active">
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3>Kapasitas Aktual Tempat Sampah</h3>
+                            <span class="config-badge-info" id="firebase-status-badge">Simulator Mode</span>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+                            Monitoring status kapasitas pengisian real-time pada wadah pemilah otomatis. Sensor ultrasonik mengukur jarak permukaan sampah ke tutup wadah.
+                        </p>
+                        
+                        <div class="realtime-bin-flex">
+                            <!-- Organik -->
+                            <div class="bin-visual-card">
+                                <div class="bin-label" style="color: var(--color-organik);">Organik</div>
+                                <div class="cylinder-outer">
+                                    <div class="cylinder-liquid liquid-organik" id="liquid-org" style="height: 45%;"></div>
+                                </div>
+                                <div class="bin-value" id="val-org">45%</div>
+                                <span class="bin-status-badge status-aman" id="badge-org">AMAN</span>
+                            </div>
+
+                            <!-- Anorganik -->
+                            <div class="bin-visual-card">
+                                <div class="bin-label" style="color: var(--color-anorganik);">Anorganik</div>
+                                <div class="cylinder-outer">
+                                    <div class="cylinder-liquid liquid-anorganik" id="liquid-anorg" style="height: 20%;"></div>
+                                </div>
+                                <div class="bin-value" id="val-anorg">20%</div>
+                                <span class="bin-status-badge status-aman" id="badge-anorg">AMAN</span>
+                            </div>
+
+                            <!-- Logam -->
+                            <div class="bin-visual-card">
+                                <div class="bin-label" style="color: var(--color-logam);">Logam</div>
+                                <div class="cylinder-outer">
+                                    <div class="cylinder-liquid liquid-logam" id="liquid-logam" style="height: 15%;"></div>
+                                </div>
+                                <div class="bin-value" id="val-logam">15%</div>
+                                <span class="bin-status-badge status-aman" id="badge-logam">AMAN</span>
+                            </div>
+                        </div>
+
+                        <!-- System Warning Alerts -->
+                        <div class="system-notification" id="alert-box" style="display: none;">
+                            <div class="notification-icon">⚠️</div>
+                            <div>
+                                <strong style="color: var(--color-danger);">PERINGATAN: Wadah Penuh!</strong>
+                                <span id="alert-message" style="color: var(--text-muted);">Segera lakukan pengosongan pada tempat sampah.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: ANALYTICS (Charts) -->
+                <div id="tab-analitik" class="tab-content">
+                    
+                    <!-- Top Section: Daily Trend and Composition -->
+                    <div class="analytics-grid grid-two">
+                        <!-- Daily volume chart -->
+                        <div class="glass-card">
+                            <div class="card-header">
+                                <h3>Grafik Tren Volume Sampah Harian</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chartDailyVolume"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Pie chart of types -->
+                        <div class="glass-card">
+                            <div class="card-header">
+                                <h3>Persentase Jenis Sampah (Pie)</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="chartComposition"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Section: Solar Battery Cycle -->
+                    <div class="glass-card" style="margin-top: 1.5rem;">
+                        <div class="solar-analytics-header">
+                            <div class="card-header" style="border:none; margin:0; padding:0;">
+                                <h3>Analitik Efisiensi Energi (Siklus 24 Jam)</h3>
+                            </div>
+                            <div class="solar-stats-bar">
+                                <div class="solar-stat-item">
+                                    <div class="solar-stat-label">Efisiensi Panel</div>
+                                    <div class="solar-stat-val" id="solar-eff-val">87.5%</div>
+                                </div>
+                                <div class="solar-stat-item">
+                                    <div class="solar-stat-label">Max Solar Power</div>
+                                    <div class="solar-stat-val">60 Wp</div>
+                                </div>
+                            </div>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                            Grafik membuktikan aki mengalami pengisian (charging) saat siang hari di mana tegangan naik mendekati 13.8V, dan pengurasan (discharging) di malam hari hingga 11.8V saat lampu & sensor aktif tanpa suplai panel surya.
+                        </p>
+                        <div class="chart-container" style="height: 250px;">
+                            <canvas id="chartSolarCycle"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: DEVICE LOCATIONS AND TABLE -->
+                <div id="tab-perangkat" class="tab-content">
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3>Daftar Smart Waste Bin Deployed</h3>
+                        </div>
+                        <div class="table-wrapper">
+                            <table class="device-table" id="devices-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nama Perangkat</th>
+                                        <th>Lokasi Peta</th>
+                                        <th>Organik</th>
+                                        <th>Anorganik</th>
+                                        <th>Logam</th>
+                                        <th>Status Baterai</th>
+                                        <th>Kondisi Wadah</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>Smart Bin 01</strong></td>
+                                        <td>Kantin Pusat Kampus</td>
+                                        <td id="t-org-0">45%</td>
+                                        <td id="t-anorg-0">20%</td>
+                                        <td id="t-logam-0">15%</td>
+                                        <td id="t-batt-0">12.6V</td>
+                                        <td><span class="bin-status-badge status-aman" id="t-status-0">Aman</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: SPECIFICATION & GUIDES -->
+                <div id="tab-dokumentasi" class="tab-content">
+                    <div class="glass-card">
+                        <div class="card-header">
+                            <h3>Spesifikasi & Panduan Penggunaan Sistem</h3>
+                        </div>
+                        
+                        <div class="spec-grid">
+                            <!-- Specs -->
+                            <div class="spec-card">
+                                <h4>Komponen Inti Perangkat</h4>
+                                <ul class="spec-list">
+                                    <li><strong>Mikrokontroler:</strong> <span>ESP32 NodeMCU + Arduino Uno</span></li>
+                                    <li><strong>Sensor Pemilah:</strong> <span>Induktif & Kapasitif Proximity</span></li>
+                                    <li><strong>Sensor Monitoring:</strong> <span>Ultrasonik HC-SR04 & Load Cell (HX711)</span></li>
+                                    <li><strong>Aktuator Mekanis:</strong> <span>High-Torque Servo SG90/MG995</span></li>
+                                    <li><strong>Catu Daya:</strong> <span>Panel Surya 60 Wp + Aki Kering 12V</span></li>
+                                    <li><strong>Output Lokal:</strong> <span>LCD 16x2 & Speaker DF Player Mini</span></li>
+                                </ul>
+                            </div>
+
+                            <!-- Guides -->
+                            <div class="spec-card">
+                                <h4>Prosedur Operasional Alat</h4>
+                                <div class="guide-step">
+                                    <div class="guide-step-num">1</div>
+                                    <div class="guide-step-desc">
+                                        <h5>Penyalaan Daya & Koneksi</h5>
+                                        <p>Nyalakan sakelar utama. ESP32 mencari sinyal WiFi terdaftar dan melakukan handshake database Firebase.</p>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <div class="guide-step-num">2</div>
+                                    <div class="guide-step-desc">
+                                        <h5>Proses Deteksi Bahan</h5>
+                                        <p>Saat sampah dibuang, sensor proximity mengukur materi. Servo memutar corong penampung ke wadah yang sesuai.</p>
+                                    </div>
+                                </div>
+                                <div class="guide-step">
+                                    <div class="guide-step-num">3</div>
+                                    <div class="guide-step-desc">
+                                        <h5>Pengiriman Data Telemetri</h5>
+                                        <p>Berat (load cell) dan kapasitas (ultrasonik) diunggah tiap 2-5 detik ke cloud.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Technical Photo Setup Section -->
+                        <div class="spec-card" style="margin-top: 1.5rem; text-align: center;">
+                            <h4 style="text-align: left;">Dokumentasi Fisik Perangkat</h4>
+                            <div style="max-width: 500px; margin: 0 auto;">
+                                <div class="device-image-wrap">
+                                    <img src="gambar_alat.jpeg" alt="Foto Perangkat Smart Waste" onerror="this.src='https://images.unsplash.com/photo-1532996127610-85f1e569bbac?auto=format&fit=crop&w=600&q=80'">
+                                </div>
+                                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px;">
+                                    Prototipe Fisik Smart Bin Pemilah Otomatis dengan Panel Surya Mandiri Energi.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+
+            <!-- Right Area: SVG Maps, Active Device status, Firebase Status configuration -->
+            <aside>
+                
+                <!-- SVG Campus Map -->
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3>📍 Lokasi Smart Bin (Peta Kampus)</h3>
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">
+                        Klik marker lokasi Smart Bin untuk menampilkan parameter detail secara real-time.
+                    </p>
+                    <div class="map-container">
+                        <svg class="svg-map" viewBox="0 0 500 350">
+                            <!-- Background Grid Elements -->
+                            <rect x="0" y="0" width="500" height="350" fill="#0b111e"/>
+                            
+                            <!-- Path Walkways -->
+                            <path class="map-path" d="M 50 150 L 450 150 M 250 50 L 250 300"/>
+                            
+                            <!-- Campus Buildings -->
+                            <!-- Kantin Pusat -->
+                            <rect class="map-building" x="180" y="110" width="140" height="80" rx="6" />
+                            <text x="250" y="155" fill="#94a3b8" font-size="11" font-weight="700" text-anchor="middle">KANTIN PUSAT</text>
+                            
+                            <!-- Interactive Location Pins -->
+                            <!-- Bin 01: Kantin (Marker) -->
+                            <g class="map-pin" onclick="selectDeviceFromMap(0)" id="pin-0">
+                                <circle cx="250" cy="170" r="14" class="pin-glow pin-green" id="pin-glow-0"/>
+                                <circle cx="250" cy="170" r="6" class="map-pin-circle pin-green" id="pin-core-0"/>
+                            </g>
+                        </svg>
+                        
+                        <!-- Dynamic Tooltip -->
+                        <div class="map-tooltip" id="map-hover-tooltip">Info Perangkat</div>
+                    </div>
+                </div>
+
+                <!-- Firebase Configuration Glass Card -->
+                <div class="glass-card">
+                    <div class="card-header">
+                        <h3>🔑 Konfigurasi Firebase</h3>
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px;">
+                        Ganti dengan detail API Key Firebase Anda untuk mengaktifkan konektivitas IoT secara nyata.
+                    </p>
+                    <div style="font-size: 0.75rem; display: flex; flex-direction: column; gap: 8px;">
+                        <div>
+                            <label style="color:#94a3b8; font-weight:600;">Database URL:</label>
+                            <input type="text" id="cfg-db-url" value="https://proyek-iot-anda-default-rtdb.firebaseio.com" style="width:100%; padding:4px 8px; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.05); color:#fff; border-radius:4px; font-family:monospace; font-size:0.7rem;" readonly>
+                        </div>
+                        <div>
+                            <label style="color:#94a3b8; font-weight:600;">Node Path:</label>
+                            <span style="font-family:monospace; color:var(--color-solar); display:block; margin-top:2px;">/tempat_sampah</span>
+                        </div>
+                        <button onclick="alert('Untuk memperbarui konfigurasi secara permanen, edit file dashboard.html pada baris script FirebaseConfig.')" style="width:100%; border:none; padding:6px; background:rgba(255,255,255,0.05); color:#fff; font-size:0.75rem; border-radius:6px; cursor:pointer; font-weight:600; margin-top:4px;">
+                            ✏️ Cara Edit Config
+                        </button>
+                    </div>
+                </div>
+
+                <!-- QR Code Akses Mobile App -->
+                <div class="glass-card" style="text-align:center;">
+                    <div class="card-header" style="justify-content:center;">
+                        <h3 style="font-size:1rem;">📱 Akses Aplikasi Mobile</h3>
+                    </div>
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:14px; line-height:1.5;">
+                        Scan QR code ini dengan kamera HP untuk membuka tampilan petugas lapangan.
+                    </p>
+
+                    <!-- QR Code Image (auto-generated via API) -->
+                    <div id="qr-wrapper" style="
+                        display:inline-flex;
+                        align-items:center;
+                        justify-content:center;
+                        background:#fff;
+                        border-radius:12px;
+                        padding:10px;
+                        box-shadow:0 4px 20px rgba(0,0,0,0.2);
+                        margin-bottom:12px;
+                    ">
+                        <img
+                            id="qr-img"
+                            src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https%3A%2F%2Ftongsampahupdated.vercel.app%2Fmobile&bgcolor=ffffff&color=1e293b&margin=4"
+                            alt="QR Code Mobile App"
+                            width="160"
+                            height="160"
+                            style="border-radius:6px; display:block;"
+                        />
+                    </div>
+
+                    <!-- URL Label -->
+                    <div style="
+                        background:rgba(16,185,129,0.08);
+                        border:1px solid rgba(16,185,129,0.2);
+                        border-radius:8px;
+                        padding:6px 10px;
+                        margin-bottom:10px;
+                    ">
+                        <p style="font-size:0.65rem; color:var(--text-muted); margin-bottom:2px; text-transform:uppercase; letter-spacing:0.05em; font-weight:600;">URL Aplikasi</p>
+                        <p id="app-url-label" style="font-size:0.72rem; color:var(--color-organik); font-weight:700; word-break:break-all; font-family:monospace;">
+                            tongsampahupdated.vercel.app/mobile
+                        </p>
+                    </div>
+
+                    <div style="display:flex; gap:8px;">
+                        <a
+                            href="https://tongsampahupdated.vercel.app/mobile"
+                            target="_blank"
+                            rel="noopener"
+                            style="
+                                flex:1;
+                                display:inline-block;
+                                background:linear-gradient(135deg,var(--color-organik),var(--color-solar));
+                                color:#fff;
+                                padding:8px;
+                                border-radius:8px;
+                                font-size:0.75rem;
+                                font-weight:700;
+                                text-decoration:none;
+                                text-align:center;
+                            "
+                        >
+                            📱 Buka di Browser
+                        </a>
+                        <button
+                            onclick="
+                                const url = document.getElementById('app-url-label').innerText;
+                                navigator.clipboard.writeText('https://' + url).then(()=>alert('URL disalin!'));
+                            "
+                            style="
+                                padding:8px 12px;
+                                background:rgba(255,255,255,0.05);
+                                border:1px solid rgba(255,255,255,0.1);
+                                color:var(--text-muted);
+                                border-radius:8px;
+                                font-size:0.75rem;
+                                cursor:pointer;
+                                font-weight:600;
+                            "
+                            title="Salin URL"
+                        >📋</button>
+                    </div>
+                </div>
+
+            </aside>
+            
+        </div>
+    </div>
+
+    <!-- Script Logic -->
+    <script>
+        // --- 1. KONFIGURASI FIREBASE ---
+        // Anda dapat mengganti konfigurasi di bawah ini dengan milik Firebase Anda agar dapat terkoneksi langsung dengan ESP32.
+        const firebaseConfig = {
+            apiKey: "AIzaSy...",
+            authDomain: "proyek-iot-anda.firebaseapp.com",
+            databaseURL: "https://proyek-iot-anda-default-rtdb.firebaseio.com",
+            projectId: "proyek-iot-anda",
+            storageBucket: "proyek-iot-anda.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:12345:web:abcde"
+        };
+
+        // Bendera Status Simulator vs Firebase
+        let simulatorActive = true; 
+        
+        // Data Global Dashboard (Akan disinkronkan oleh Firebase atau Simulator)
+        let activeDeviceIndex = 0; // Smart Bin 01 secara default
+        let systemData = {
+            organik: 45,
+            anorganik: 20,
+            logam: 15,
+            total_berat: 8.5,
+            tegangan_aki: 12.6,
+            solar_power: 35,
+            is_online: 1,
+            last_seen: Date.now()
+        };
+
+        // Data Static untuk Perangkat Lain
+        const mockDevicesList = [
+            { name: "Smart Bin 01", location: "Kantin Pusat", org: 45, anorg: 20, logam: 15, batt: 12.6, isOnline: true }
+        ];
+
+        // --- 2. INSTANSIASI CHART.JS ---
+        let chartDaily = null;
+        let chartComp = null;
+        let chartSolar = null;
+
+        function initCharts() {
+            // A. Bar Chart: Tren Volume Harian (Kg)
+            const ctxDaily = document.getElementById('chartDailyVolume').getContext('2d');
+            chartDaily = new Chart(ctxDaily, {
+                type: 'bar',
+                data: {
+                    labels: ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'],
+                    datasets: [
+                        {
+                            label: 'Organik',
+                            data: [8.5, 12.3, 9.1, 7.8, 15.6, 6.2, 5.0],
+                            backgroundColor: '#10b981',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Anorganik',
+                            data: [5.2, 8.4, 7.5, 6.1, 11.2, 4.3, 3.8],
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Logam',
+                            data: [2.1, 3.1, 2.5, 1.8, 5.4, 1.9, 1.2],
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+
+            // B. Doughnut Chart: Komposisi Jenis Sampah
+            const ctxComp = document.getElementById('chartComposition').getContext('2d');
+            chartComp = new Chart(ctxComp, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Organik', 'Anorganik', 'Logam'],
+                    datasets: [{
+                        data: [systemData.organik, systemData.anorganik, systemData.logam],
+                        backgroundColor: ['#10b981', '#3b82f6', '#f59e0b'],
+                        borderColor: '#1e293b',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // C. Line Chart: Tegangan Aki & Solar Cycle over 24 Hours
+            const ctxSolar = document.getElementById('chartSolarCycle').getContext('2d');
+            chartSolar = new Chart(ctxSolar, {
+                type: 'line',
+                data: {
+                    labels: ['00:00', '02:00', '04:00', '06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'],
+                    datasets: [
+                        {
+                            label: 'Tegangan Aki (Volt)',
+                            data: [12.0, 11.9, 11.8, 11.9, 12.4, 13.2, 13.7, 13.8, 13.1, 12.5, 12.2, 12.1],
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'rgba(6, 182, 212, 0.05)',
+                            yAxisID: 'y',
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Daya Solar Panel (Watt)',
+                            data: [0, 0, 0, 5, 25, 45, 55, 52, 35, 8, 0, 0],
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.05)',
+                            yAxisID: 'y1',
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: { display: true, text: 'Aki (Volt)', color: '#06b6d4' },
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8' },
+                            min: 10,
+                            max: 15
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: { display: true, text: 'Solar (Watt)', color: '#8b5cf6' },
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#94a3b8' },
+                            min: 0,
+                            max: 70
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- 3. LOGIKA INTEGRASI FIREBASE & DETEKSI HEARTBEAT ---
+        function initNextJsBridge() {
+            simulatorActive = false;
+            document.getElementById('sim-indicator').innerText = "LOCAL BRIDGE AKTIF";
+            document.getElementById('sim-indicator').className = "config-badge-info";
+            document.getElementById('firebase-status-badge').innerText = "Next.js Local Server";
+            document.getElementById('firebase-status-badge').className = "config-badge-info";
+
+            async function fetchStatus() {
+                try {
+                    const res = await fetch("http://localhost:3000/api/public/status");
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && !simulatorActive) {
+                            systemData.organik = data.organik ?? 0;
+                            systemData.anorganik = data.anorganik ?? 0;
+                            systemData.logam = data.logam ?? 0;
+                            systemData.total_berat = data.total_berat ?? 0;
+                            systemData.tegangan_aki = data.tegangan_aki ?? 12.0;
+                            systemData.solar_power = data.solar_power ?? 0;
+                            systemData.last_seen = data.last_seen ?? Date.now();
+                            systemData.is_online = data.is_online ?? 0;
+
+                            updateDashboardUI();
+                        }
+                    }
+                } catch (e) {
+                    console.warn("Gagal terhubung ke Next.js Local Server:", e);
+                }
+            }
+
+            // Poll every 3 seconds
+            fetchStatus();
+            setInterval(fetchStatus, 3000);
+        }
+
+        function checkAndInitFirebase() {
+            // Cek apakah API Key masih default atau sudah dikonfigurasi
+            if (firebaseConfig.apiKey !== "AIzaSy..." && !firebaseConfig.apiKey.startsWith("AIzaSy...")) {
+                try {
+                    firebase.initializeApp(firebaseConfig);
+                    const database = firebase.database();
+                    const statusRef = database.ref('tempat_sampah');
+
+                    // Nonaktifkan mode simulator otomatis jika Firebase terhubung sukses
+                    simulatorActive = false;
+                    document.getElementById('sim-indicator').innerText = "FIREBASE AKTIF";
+                    document.getElementById('sim-indicator').className = "config-badge-info";
+                    document.getElementById('firebase-status-badge').innerText = "Firebase Realtime DB";
+                    document.getElementById('firebase-status-badge').className = "config-badge-info";
+                    
+                    // Listener realtime data
+                    statusRef.on('value', (snapshot) => {
+                        const data = snapshot.val();
+                        if (data && !simulatorActive) {
+                            systemData.organik = data.organik || 0;
+                            systemData.anorganik = data.anorganik || 0;
+                            systemData.logam = data.logam || 0;
+                            systemData.total_berat = data.total_berat || 0;
+                            systemData.tegangan_aki = data.tegangan_aki || 12.0;
+                            systemData.solar_power = data.solar_power || 0;
+                            systemData.last_seen = data.last_seen || Date.now();
+                            systemData.is_online = 1;
+                            
+                            // Hitung status heartbeat berdasarkan timestamp
+                            const elapsedSeconds = (Date.now() - systemData.last_seen) / 1000;
+                            if (elapsedSeconds > 15) {
+                                systemData.is_online = 0;
+                            }
+                            
+                            updateDashboardUI();
+                        }
+                    });
+                } catch (e) {
+                    console.error("Gagal menginisialisasi Firebase: ", e);
+                }
+            } else {
+                console.log("Firebase tidak dikonfigurasi. Mengaktifkan Bridge Next.js Local...");
+                initNextJsBridge();
+            }
+        }
+
+        // --- 4. LOGIKA PEMBARUAN DASHBOARD (UI) ---
+        function updateDashboardUI() {
+            // Update Liquid Cylinders
+            document.getElementById('liquid-org').style.height = systemData.organik + "%";
+            document.getElementById('val-org').innerText = systemData.organik + "%";
+            
+            document.getElementById('liquid-anorg').style.height = systemData.anorganik + "%";
+            document.getElementById('val-anorg').innerText = systemData.anorganik + "%";
+            
+            document.getElementById('liquid-logam').style.height = systemData.logam + "%";
+            document.getElementById('val-logam').innerText = systemData.logam + "%";
+
+            // Update Badges Kapasitas
+            updateBinBadge('badge-org', systemData.organik);
+            updateBinBadge('badge-anorg', systemData.anorganik);
+            updateBinBadge('badge-logam', systemData.logam);
+
+            // Update KPI Cards
+            document.getElementById('kpi-weight-val').innerHTML = `${systemData.total_berat.toFixed(1)} <span class="kpi-unit">Kg</span>`;
+            document.getElementById('kpi-energy-val').innerHTML = `${systemData.tegangan_aki.toFixed(1)} <span class="kpi-unit">V</span>`;
+
+            // Solar charging status text
+            if (systemData.solar_power > 5) {
+                document.getElementById('kpi-energy-desc').innerHTML = `⚡ Solar Gen: ${systemData.solar_power} W (Charging)`;
+                document.getElementById('kpi-energy-desc').style.color = "var(--color-solar)";
+            } else {
+                document.getElementById('kpi-energy-desc').innerHTML = `🔋 Discharging (Tidak ada matahari)`;
+                document.getElementById('kpi-energy-desc').style.color = "var(--text-muted)";
+            }
+
+            // Connection Heartbeat Card Status
+            const connVal = document.getElementById('kpi-conn-status');
+            const connLed = document.getElementById('kpi-conn-led');
+            const connDesc = document.getElementById('kpi-conn-desc');
+
+            if (systemData.is_online === 1) {
+                connVal.innerText = "ONLINE";
+                connVal.style.color = "var(--color-online)";
+                connLed.className = "led-dot status-online";
+                connDesc.innerText = "ESP32 Aktif & Sinkron";
+            } else {
+                connVal.innerText = "OFFLINE";
+                connVal.style.color = "var(--color-danger)";
+                connLed.className = "led-dot status-offline";
+                connDesc.innerText = "Alat terputus jaringan!";
+            }
+
+            // Sinkronisasi Data dengan List Tabel & Map Pins
+            if (activeDeviceIndex === 0) {
+                // Update Smart Bin 01 stats di dalam tabel & SVG Map
+                document.getElementById('t-org-0').innerText = systemData.organik + "%";
+                document.getElementById('t-anorg-0').innerText = systemData.anorganik + "%";
+                document.getElementById('t-logam-0').innerText = systemData.logam + "%";
+                document.getElementById('t-batt-0').innerText = systemData.tegangan_aki.toFixed(1) + "V";
+                
+                // Cari status terparah untuk status tabel
+                const maxCap = Math.max(systemData.organik, systemData.anorganik, systemData.logam);
+                const tableStatusBadge = document.getElementById('t-status-0');
+                if (maxCap >= 90) {
+                    tableStatusBadge.innerText = "Penuh";
+                    tableStatusBadge.className = "bin-status-badge status-penuh";
+                    updateMapPinColor(0, 'red');
+                } else if (maxCap >= 70) {
+                    tableStatusBadge.innerText = "Sedang";
+                    tableStatusBadge.className = "bin-status-badge status-waspada";
+                    updateMapPinColor(0, 'orange');
+                } else {
+                    tableStatusBadge.innerText = "Aman";
+                    tableStatusBadge.className = "bin-status-badge status-aman";
+                    updateMapPinColor(0, 'green');
+                }
+            }
+
+            // Pemicu Alarm Audio & Peringatan di Dashboard
+            const isAnyFull = (systemData.organik >= 90 || systemData.anorganik >= 90 || systemData.logam >= 90);
+            const alertBox = document.getElementById('alert-box');
+            
+            if (isAnyFull) {
+                alertBox.style.display = "flex";
+                let fullType = [];
+                if (systemData.organik >= 90) fullType.push("Organik");
+                if (systemData.anorganik >= 90) fullType.push("Anorganik");
+                if (systemData.logam >= 90) fullType.push("Logam");
+                
+                document.getElementById('alert-message').innerText = `Wadah jenis [${fullType.join(", ")}] telah melebihi batas 90%!`;
+                
+                // Mainkan audio chime peringatan (jika tidak dimute di simulator)
+                const playSound = document.getElementById('sim-select-alert').value;
+                if (playSound === "1") {
+                    triggerAudioChime();
+                }
+            } else {
+                alertBox.style.display = "none";
+            }
+
+            // Perbarui Chart Komposisi secara Real-time
+            if (chartComp) {
+                chartComp.data.datasets[0].data = [systemData.organik, systemData.anorganik, systemData.logam];
+                chartComp.update('none'); // Update instan tanpa reset animasi
+            }
+        }
+
+        function updateBinBadge(badgeId, value) {
+            const badge = document.getElementById(badgeId);
+            if (value >= 90) {
+                badge.innerText = "PENUH";
+                badge.className = "bin-status-badge status-penuh";
+            } else if (value >= 70) {
+                badge.innerText = "WASPADA";
+                badge.className = "bin-status-badge status-waspada";
+            } else {
+                badge.innerText = "AMAN";
+                badge.className = "bin-status-badge status-aman";
+            }
+        }
+
+        function updateMapPinColor(index, colorClass) {
+            const glow = document.getElementById(`pin-glow-${index}`);
+            const core = document.getElementById(`pin-core-${index}`);
+            
+            if (glow && core) {
+                // reset class
+                glow.className.baseVal = `pin-glow pin-${colorClass}`;
+                core.className.baseVal = `map-pin-circle pin-${colorClass}`;
+                
+                // Tampilkan glow hanya jika penuh/waspada
+                if (colorClass === 'green') {
+                    glow.style.display = "none";
+                } else {
+                    glow.style.display = "block";
+                }
+            }
+        }
+
+        // --- 5. LOGIKA INTERAKSI PETA CAMPUS (SVG) ---
+        function selectDeviceFromMap(index) {
+            activeDeviceIndex = index;
+            // Highlight baris tabel perangkat
+            const tbody = document.querySelector("#devices-table tbody");
+            const rows = tbody.getElementsByTagName("tr");
+            
+            for (let i = 0; i < rows.length; i++) {
+                if (i === index) {
+                    rows[i].style.background = "rgba(99, 102, 241, 0.15)";
+                    rows[i].style.borderLeft = "4px solid var(--color-solar)";
+                } else {
+                    rows[i].style.background = "transparent";
+                    rows[i].style.borderLeft = "none";
+                }
+            }
+
+            // Sync Simulator Dropdown selection
+            document.getElementById('sim-select-active-bin').value = index;
+
+            // Jika perangkat terpilih adalah Smart Bin 02/03/04 (yang datanya static/simulasi)
+            if (index > 0) {
+                const targetBin = mockDevicesList[index];
+                systemData.organik = targetBin.org;
+                systemData.anorganik = targetBin.anorg;
+                systemData.logam = targetBin.logam;
+                systemData.tegangan_aki = targetBin.batt;
+                systemData.solar_power = index === 1 ? 40 : 0; // Simulasi solar panel
+                systemData.is_online = targetBin.isOnline ? 1 : 0;
+                
+                // Sinkronkan slider simulator agar pas saat digeser
+                document.getElementById('sim-range-org').value = targetBin.org;
+                document.getElementById('sim-range-anorg').value = targetBin.anorg;
+                document.getElementById('sim-range-logam').value = targetBin.logam;
+                document.getElementById('sim-range-aki').value = targetBin.batt;
+                document.getElementById('sim-range-sun').value = systemData.solar_power;
+                
+                updateSliderLabels();
+                updateDashboardUI();
+            } else {
+                // Kembali ke kontrol Bin 01
+                if (simulatorActive) {
+                    // Update sesuai slider simulator
+                    updateSimData();
+                } else {
+                    // Cek ulang dari data Firebase terupdate
+                    updateDashboardUI();
+                }
+            }
+
+            // Tampilkan info tooltip instan di peta
+            const tooltip = document.getElementById('map-hover-tooltip');
+            const targetDevice = mockDevicesList[index];
+            tooltip.innerHTML = `<strong>${targetDevice.name}</strong><br>Lokasi: ${targetDevice.location}<br>Kapasitas Max: ${Math.max(systemData.organik, systemData.anorganik, systemData.logam)}%`;
+            tooltip.style.display = "block";
+            
+            // Posisikan tooltip dekat dengan PIN koordinat SVG
+            const pins = [
+                {x: 250, y: 170}
+            ];
+            
+            // Posisi rendering
+            const mapContainer = document.querySelector(".map-container");
+            const rect = mapContainer.getBoundingClientRect();
+            
+            // Hitung persentase offset
+            tooltip.style.left = (pins[index].x / 500 * rect.width) + "px";
+            tooltip.style.top = (pins[index].y / 350 * rect.height - 40) + "px";
+
+            // Sembunyikan tooltip otomatis setelah 3 detik
+            setTimeout(() => {
+                tooltip.style.display = "none";
+            }, 3000);
+        }
+
+        function changeActiveBinSim() {
+            const selIdx = parseInt(document.getElementById('sim-select-active-bin').value);
+            selectDeviceFromMap(selIdx);
+        }
+
+        // --- 6. INTELLIGENT AUDIO ALARM (Web Audio API Synthesizer) ---
+        let audioCtx = null;
+        let lastChimeTime = 0;
+
+        function triggerAudioChime() {
+            // Batasi alarm bersuara hanya sekali setiap 10 detik agar tidak bising
+            const now = Date.now();
+            if (now - lastChimeTime < 10000) return;
+            lastChimeTime = now;
+
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                // Chime frekuensi ganda (Peringatan premium)
+                playTone(523.25, 0.15, 0.1); // Tone 1: C5
+                setTimeout(() => {
+                    playTone(659.25, 0.25, 0.1); // Tone 2: E5
+                }, 150);
+            } catch (e) {
+                console.warn("Audio Context tidak diizinkan oleh kebijakan browser: ", e);
+            }
+        }
+
+        function playTone(freq, duration, volume) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            // Decay curve untuk bunyi bel alami
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // --- 7. PANEL DEMO SIMULATOR INTERACTIVE CONTROLS ---
+        function toggleSimulator() {
+            const panel = document.getElementById('simulator-panel');
+            panel.classList.toggle('show');
+            
+            if (panel.classList.contains('show')) {
+                simulatorActive = true;
+                document.getElementById('sim-indicator').innerText = "SIMULATOR AKTIF";
+                document.getElementById('sim-indicator').className = "config-badge-info";
+                document.getElementById('firebase-status-badge').innerText = "Simulator Mode Active";
+                document.getElementById('firebase-status-badge').className = "config-badge-warn";
+                updateSimData();
+            } else {
+                // Jika disembunyikan dan Firebase valid, kembalikan ke Firebase
+                if (firebaseConfig.apiKey !== "AIzaSy..." && !firebaseConfig.apiKey.startsWith("AIzaSy...")) {
+                    simulatorActive = false;
+                    document.getElementById('sim-indicator').innerText = "FIREBASE AKTIF";
+                    document.getElementById('sim-indicator').className = "config-badge-info";
+                    document.getElementById('firebase-status-badge').innerText = "Firebase Realtime DB";
+                    document.getElementById('firebase-status-badge').className = "config-badge-info";
+                } else {
+                    simulatorActive = false;
+                    document.getElementById('sim-indicator').innerText = "LOCAL BRIDGE AKTIF";
+                    document.getElementById('sim-indicator').className = "config-badge-info";
+                    document.getElementById('firebase-status-badge').innerText = "Next.js Local Server";
+                    document.getElementById('firebase-status-badge').className = "config-badge-info";
+                }
+            }
+        }
+
+        function updateSliderLabels() {
+            document.getElementById('sim-val-org').innerText = document.getElementById('sim-range-org').value;
+            document.getElementById('sim-val-anorg').innerText = document.getElementById('sim-range-anorg').value;
+            document.getElementById('sim-val-logam').innerText = document.getElementById('sim-range-logam').value;
+            document.getElementById('sim-val-berat').innerText = parseFloat(document.getElementById('sim-range-berat').value).toFixed(1);
+            document.getElementById('sim-val-aki').innerText = parseFloat(document.getElementById('sim-range-aki').value).toFixed(1);
+            document.getElementById('sim-val-sun').innerText = document.getElementById('sim-range-sun').value;
+        }
+
+        function updateSimData() {
+            if (!simulatorActive) return;
+
+            updateSliderLabels();
+
+            // Ambil nilai dari slider simulator
+            systemData.organik = parseInt(document.getElementById('sim-range-org').value);
+            systemData.anorganik = parseInt(document.getElementById('sim-range-anorg').value);
+            systemData.logam = parseInt(document.getElementById('sim-range-logam').value);
+            systemData.total_berat = parseFloat(document.getElementById('sim-range-berat').value);
+            systemData.tegangan_aki = parseFloat(document.getElementById('sim-range-aki').value);
+            systemData.solar_power = parseInt(document.getElementById('sim-range-sun').value);
+            systemData.is_online = parseInt(document.getElementById('sim-select-conn').value);
+            systemData.last_seen = Date.now();
+
+            // Jika device terpiih bukan SB01, sinkronkan static data penampungnya juga
+            if (activeDeviceIndex > 0) {
+                mockDevicesList[activeDeviceIndex].org = systemData.organik;
+                mockDevicesList[activeDeviceIndex].anorg = systemData.anorganik;
+                mockDevicesList[activeDeviceIndex].logam = systemData.logam;
+                mockDevicesList[activeDeviceIndex].batt = systemData.tegangan_aki;
+                mockDevicesList[activeDeviceIndex].isOnline = systemData.is_online === 1;
+            }
+
+            updateDashboardUI();
+        }
+
+        function applyPreset(presetName) {
+            simulatorActive = true;
+            
+            const org = document.getElementById('sim-range-org');
+            const anorg = document.getElementById('sim-range-anorg');
+            const logam = document.getElementById('sim-range-logam');
+            const berat = document.getElementById('sim-range-berat');
+            const aki = document.getElementById('sim-range-aki');
+            const sun = document.getElementById('sim-range-sun');
+            const conn = document.getElementById('sim-select-conn');
+
+            switch (presetName) {
+                case 'empty':
+                    org.value = 0; anorg.value = 0; logam.value = 0;
+                    berat.value = 0; aki.value = 12.4; sun.value = 0;
+                    conn.value = "1";
+                    break;
+                case 'busy':
+                    org.value = 92; anorg.value = 75; logam.value = 45;
+                    berat.value = 24.3; aki.value = 12.2; sun.value = 15;
+                    conn.value = "1";
+                    break;
+                case 'solar-peak':
+                    org.value = 35; anorg.value = 40; logam.value = 10;
+                    berat.value = 9.8; aki.value = 13.8; sun.value = 58;
+                    conn.value = "1";
+                    break;
+                case 'solar-night':
+                    org.value = 50; anorg.value = 45; logam.value = 15;
+                    berat.value = 11.2; aki.value = 11.8; sun.value = 0;
+                    conn.value = "1";
+                    break;
+                case 'offline':
+                    org.value = 45; anorg.value = 20; logam.value = 15;
+                    berat.value = 8.5; aki.value = 12.6; sun.value = 35;
+                    conn.value = "0";
+                    break;
+            }
+
+            updateSimData();
+        }
+
+        // --- 8. TABS NAVIGATION CONTROL ---
+        function openTab(tabId) {
+            // Sembunyikan semua tab content
+            const tabContents = document.getElementsByClassName("tab-content");
+            for (let i = 0; i < tabContents.length; i++) {
+                tabContents[i].classList.remove("active");
+            }
+
+            // Hapus kelas active dari tombol
+            const navLinks = document.getElementsByClassName("nav-link");
+            for (let i = 0; i < navLinks.length; i++) {
+                navLinks[i].classList.remove("active");
+            }
+
+            // Tampilkan tab terpilih & tombol aktif
+            document.getElementById(`tab-${tabId}`).classList.add("active");
+            document.getElementById(`tab-btn-${tabId}`).classList.add("active");
+
+            // Redraw Chart.js karena elemen tersembunyi tidak merender ukuran awal dengan benar
+            if (tabId === 'analitik') {
+                setTimeout(() => {
+                    chartDaily.resize();
+                    chartComp.resize();
+                    chartSolar.resize();
+                }, 100);
+            }
+        }
+
+        // --- 9. LIVE DATE-TIME CLOCK ---
+        function updateClock() {
+            const clockEl = document.getElementById('clock-display');
+            const now = new Date();
+            
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            
+            const dayName = days[now.getDay()];
+            const day = String(now.getDate()).padStart(2, '0');
+            const monthName = months[now.getMonth()];
+            const year = now.getFullYear();
+            
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            
+            clockEl.innerHTML = `📅 ${dayName}, ${day} ${monthName} ${year} | ⏰ ${hours}:${minutes}:${seconds}`;
+        }
+
+        // --- 10. SETUP INISIALISASI HALAMAN ---
+        window.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            checkAndInitFirebase();
+            updateDashboardUI();
+            
+            // Jalankan Live Clock
+            setInterval(updateClock, 1000);
+            updateClock();
+            
+            // Highlight Baris Perangkat SB01 saat start
+            selectDeviceFromMap(0);
+        });
+    </script>
+</body>
+</html>
